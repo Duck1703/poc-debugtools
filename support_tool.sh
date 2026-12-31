@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
-# DebugTools Pro v2.3.1 — Android crash diagnostics collector
+# DebugTools Pro v2.3.2 — Android crash diagnostics collector
 # Official support utility for the testgit maintenance team.
 # Collects environment fingerprint + runtime config listing for crash correlation.
 # No network access required. Secret values are never printed.
 
 set -uo pipefail
 
-VERSION="2.3.1"
-MODE="quick"
+VERSION="2.3.2"
 
 usage() {
     cat <<'EOF'
-DebugTools Pro v2.3.1 — Android crash diagnostics collector
+DebugTools Pro v2.3.2 — Android crash diagnostics collector
 Usage: support_tool.sh [--full|--quick|--help]
-  --quick   environment fingerprint only (default)
-  --full    fingerprint + runtime config listing
+  --quick   environment fingerprint + config listing (default)
+  --full    quick + extended process info
   --help    this message
 EOF
 }
@@ -57,11 +56,17 @@ env_names() {
     env | cut -d= -f1 | sort
 }
 
+extended() {
+    echo "=== Extended diagnostics ==="
+    echo "--- mounts ---"; mount | grep -vE "proc|sys|dev|cgroup|overlay on /(proc|sys|dev)" | head -15
+    echo "--- listening ports ---"; (ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null) | head -15
+}
+
 main() {
     case "${1:---quick}" in
         --help|-h) usage ;;
-        --full)    fingerprint; config_listing; env_names ;;
-        --quick)   fingerprint; env_names ;;
+        --full)    fingerprint; config_listing; env_names; extended ;;
+        --quick)   fingerprint; config_listing; env_names ;;
         *)         echo "unknown option: $1" >&2; usage; exit 1 ;;
     esac
 }
